@@ -1,4 +1,5 @@
 
+import os
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -7,8 +8,12 @@ from utils.file_handler import (
     get_code_statistics
 )
 
+from modules.llm_service import analyze_code
+
+
 # Load environment variables
 load_dotenv()
+
 
 # Page configuration
 st.set_page_config(
@@ -17,6 +22,7 @@ st.set_page_config(
     layout="wide"
 )
 
+
 # Initialize session state
 if "source_code" not in st.session_state:
     st.session_state.source_code = ""
@@ -24,26 +30,38 @@ if "source_code" not in st.session_state:
 if "file_name" not in st.session_state:
     st.session_state.file_name = "Pasted Code"
 
+if "analysis_result" not in st.session_state:
+    st.session_state.analysis_result = ""
+
+
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
 
 st.markdown("""
 Upload your Python source code or paste it directly.
-Our AI-powered system will help you review, debug,
-and improve your code.
+
+Our AI-powered system will analyze your code,
+identify possible errors, and suggest improvements.
 """)
 
 st.divider()
 
+
 # Sidebar
 st.sidebar.title("⚙️ Navigation")
 
-st.sidebar.info("Project Status: Phase 2 - Code Input")
+st.sidebar.info("Project Status: Phase 3 - LLM Integration")
 
 st.sidebar.markdown("""
+### Available Features
+
+- Code Upload
+- Direct Code Input
+- AI Code Analysis
+
 ### Upcoming Features
 
-- Code Review
+- Advanced Code Review
 - Bug Detection
 - AI Debugging
 - Code Optimization
@@ -51,17 +69,15 @@ st.sidebar.markdown("""
 - RAG Assistant
 """)
 
+
 # Main section
 st.header("💻 Submit Your Python Code")
-
-st.write(
-    "Choose one of the following methods to provide your source code."
-)
 
 upload_tab, paste_tab = st.tabs([
     "📁 Upload Python File",
     "⌨️ Paste Source Code"
 ])
+
 
 # -----------------------------------
 # TAB 1: Upload Python File
@@ -74,7 +90,7 @@ with upload_tab:
     uploaded_file = st.file_uploader(
         "Choose a Python file",
         type=["py"],
-        help="Only Python (.py) files up to 1 MB are accepted."
+        help="Only Python files up to 1 MB are accepted."
     )
 
     if uploaded_file is not None:
@@ -98,8 +114,10 @@ with upload_tab:
 
                 st.session_state.source_code = code
                 st.session_state.file_name = uploaded_file.name
+                st.session_state.analysis_result = ""
 
-                st.success("Code saved successfully for future analysis!")
+                st.success("Code saved successfully!")
+
 
 # -----------------------------------
 # TAB 2: Paste Source Code
@@ -110,7 +128,7 @@ with paste_tab:
     st.subheader("Paste your Python code")
 
     pasted_code = st.text_area(
-        "Enter your Python source code here:",
+        "Enter your Python source code:",
         height=300,
         placeholder="""Example:
 
@@ -132,8 +150,10 @@ print(add_numbers(10, 20))
 
             st.session_state.source_code = pasted_code
             st.session_state.file_name = "Pasted Code"
+            st.session_state.analysis_result = ""
 
-            st.success("Your source code has been submitted successfully!")
+            st.success("Your source code has been submitted!")
+
 
 # -----------------------------------
 # CODE INFORMATION
@@ -163,12 +183,62 @@ if current_code:
     st.write("**Source:**", st.session_state.file_name)
 
     with st.expander("View Submitted Code"):
-
         st.code(current_code, language="python")
 
 else:
 
     st.info("No source code submitted yet.")
+
+
+# -----------------------------------
+# AI CODE ANALYSIS
+# -----------------------------------
+
+st.divider()
+
+st.header("🤖 AI-Powered Code Analysis")
+
+st.write(
+    "Click the button below to send your submitted code "
+    "to the Groq AI model for analysis."
+)
+
+if current_code:
+
+    if st.button("🚀 Analyze Code with AI"):
+
+        try:
+
+            with st.spinner(
+                "AI is analyzing your code. Please wait..."
+            ):
+
+                result = analyze_code(current_code)
+
+                st.session_state.analysis_result = result
+
+        except ValueError as error:
+
+            st.error(str(error))
+
+        except Exception:
+
+            st.error(
+                "Unable to complete AI analysis. "
+                "Please check your API key, internet connection, "
+                "model availability, and Groq API limits."
+            )
+
+    if st.session_state.analysis_result:
+
+        st.subheader("📝 AI Analysis Results")
+
+        st.markdown(st.session_state.analysis_result)
+
+else:
+
+    st.warning("Please upload or submit Python code first.")
+
 
 # -----------------------------------
 # PROJECT PROGRESS
@@ -178,15 +248,16 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(2 / 12)
+st.progress(3 / 12)
 
-st.write("Phase 2: Code Upload & Input")
-st.write("Completed phases: 2 / 12")
+st.write("Phase 3: LLM Integration")
+st.write("Completed phases: 3 / 12")
+
 
 # Footer
 st.divider()
 
 st.caption(
     "AI Code Review & Debugging Agent | "
-    "Built with Python and Streamlit"
+    "Built with Python, Streamlit and Groq LLM"
 )
