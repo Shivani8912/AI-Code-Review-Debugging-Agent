@@ -1,5 +1,13 @@
+
 import streamlit as st
 from dotenv import load_dotenv
+
+from utils.file_handler import (
+    read_uploaded_file,
+    get_code_statistics
+)
+
+# Load environment variables
 load_dotenv()
 
 # Page configuration
@@ -9,24 +17,32 @@ st.set_page_config(
     layout="wide"
 )
 
+# Initialize session state
+if "source_code" not in st.session_state:
+    st.session_state.source_code = ""
+
+if "file_name" not in st.session_state:
+    st.session_state.file_name = "Pasted Code"
+
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
 
 st.markdown("""
-Welcome to your AI-powered coding assistant!
-
-Analyze source code, detect bugs, understand coding errors,
-and get intelligent suggestions to improve your code.
+Upload your Python source code or paste it directly.
+Our AI-powered system will help you review, debug,
+and improve your code.
 """)
 
 st.divider()
 
 # Sidebar
 st.sidebar.title("⚙️ Navigation")
-st.sidebar.info("Project Status: Phase 1 - Setup")
+
+st.sidebar.info("Project Status: Phase 2 - Code Input")
 
 st.sidebar.markdown("""
 ### Upcoming Features
+
 - Code Review
 - Bug Detection
 - AI Debugging
@@ -35,58 +51,142 @@ st.sidebar.markdown("""
 - RAG Assistant
 """)
 
-# Main dashboard
-st.subheader("🚀 Welcome to Your AI Coding Assistant")
+# Main section
+st.header("💻 Submit Your Python Code")
 
 st.write(
-    "This application will help developers identify coding problems "
-    "and improve their source code using Artificial Intelligence."
+    "Choose one of the following methods to provide your source code."
 )
 
-# Feature overview
-col1, col2, col3 = st.columns(3)
+upload_tab, paste_tab = st.tabs([
+    "📁 Upload Python File",
+    "⌨️ Paste Source Code"
+])
 
-with col1:
-    st.info("🔍 Code Review\n\nAnalyze code quality and readability.")
+# -----------------------------------
+# TAB 1: Upload Python File
+# -----------------------------------
 
-with col2:
-    st.info("🐞 Bug Detection\n\nIdentify potential errors and bugs.")
+with upload_tab:
 
-with col3:
-    st.info("🛠️ AI Debugging\n\nGet suggestions to fix coding errors.")
+    st.subheader("Upload your Python file")
 
-st.divider()
+    uploaded_file = st.file_uploader(
+        "Choose a Python file",
+        type=["py"],
+        help="Only Python (.py) files up to 1 MB are accepted."
+    )
 
-# Project progress
-st.subheader("📌 Project Development Progress")
+    if uploaded_file is not None:
 
-st.progress(1 / 12)
+        code, error = read_uploaded_file(uploaded_file)
 
-st.write("Phase 1: Project Setup")
-st.write("Completed phases: 0 / 12")
+        if error:
+            st.error(error)
 
-st.divider()
+        else:
 
-# Initial code example
-st.subheader("💻 Sample Code")
+            st.success("Python file uploaded successfully!")
 
-st.code("""
+            st.write("**File Name:**", uploaded_file.name)
+
+            st.subheader("📄 Uploaded Source Code")
+
+            st.code(code, language="python")
+
+            if st.button("Use This Code", key="upload_code"):
+
+                st.session_state.source_code = code
+                st.session_state.file_name = uploaded_file.name
+
+                st.success("Code saved successfully for future analysis!")
+
+# -----------------------------------
+# TAB 2: Paste Source Code
+# -----------------------------------
+
+with paste_tab:
+
+    st.subheader("Paste your Python code")
+
+    pasted_code = st.text_area(
+        "Enter your Python source code here:",
+        height=300,
+        placeholder="""Example:
+
 def add_numbers(a, b):
-    result = a + b
-    return result
+    return a + b
 
 print(add_numbers(10, 20))
-""", language="python")
+""",
+        key="pasted_code"
+    )
 
-# Setup verification
-st.subheader("🧪 Application Status")
+    if st.button("Submit Code", key="paste_code"):
 
-if st.button("Check Application Status"):
-    st.success("Application is running successfully!")
-    st.write("Python environment: Active")
-    st.write("Streamlit interface: Working")
-    st.write("Project setup: Successful")
+        if not pasted_code.strip():
+
+            st.warning("Please enter some Python code.")
+
+        else:
+
+            st.session_state.source_code = pasted_code
+            st.session_state.file_name = "Pasted Code"
+
+            st.success("Your source code has been submitted successfully!")
+
+# -----------------------------------
+# CODE INFORMATION
+# -----------------------------------
+
+st.divider()
+
+st.header("📊 Submitted Code Information")
+
+current_code = st.session_state.source_code
+
+if current_code:
+
+    statistics = get_code_statistics(current_code)
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.metric("Total Lines", statistics["lines"])
+
+    with col2:
+        st.metric("Characters", statistics["characters"])
+
+    with col3:
+        st.metric("Words", statistics["words"])
+
+    st.write("**Source:**", st.session_state.file_name)
+
+    with st.expander("View Submitted Code"):
+
+        st.code(current_code, language="python")
+
+else:
+
+    st.info("No source code submitted yet.")
+
+# -----------------------------------
+# PROJECT PROGRESS
+# -----------------------------------
+
+st.divider()
+
+st.subheader("📌 Project Development Progress")
+
+st.progress(2 / 12)
+
+st.write("Phase 2: Code Upload & Input")
+st.write("Completed phases: 2 / 12")
 
 # Footer
 st.divider()
-st.caption("AI Code Review & Debugging Agent | Built with Python and Streamlit")
+
+st.caption(
+    "AI Code Review & Debugging Agent | "
+    "Built with Python and Streamlit"
+)
