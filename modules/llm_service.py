@@ -1,35 +1,24 @@
-
-# File: modules/llm_service.py
-
 import os
+from dotenv import load_dotenv
 from groq import Groq
+
+load_dotenv()
 
 MODEL_NAME = "openai/gpt-oss-20b"
 
 
 def get_groq_client():
-    """
-    Create and return Groq client.
-    """
-
     api_key = os.getenv("GROQ_API_KEY")
 
     if not api_key:
         raise ValueError(
-            "Groq API key not found. Check your .env file."
+            "GROQ_API_KEY not found. Check your .env file."
         )
 
     return Groq(api_key=api_key)
 
 
-def analyze_code(code):
-    """
-    General AI code analysis.
-    """
-
-    if not code or not code.strip():
-        raise ValueError("Please provide Python source code.")
-
+def ask_ai(prompt, max_tokens=2500):
     client = get_groq_client()
 
     response = client.chat.completions.create(
@@ -37,100 +26,79 @@ def analyze_code(code):
         messages=[
             {
                 "role": "system",
-                "content": """
-You are an expert Python debugging assistant.
+                "content": (
+                    "You are an expert Python developer and "
+                    "software debugging assistant."
+                )
+            },
+            {"role": "user", "content": prompt}
+        ],
+        temperature=0.2,
+        max_tokens=max_tokens
+    )
 
-Analyze the submitted code.
+    return response.choices[0].message.content
+
+
+def analyze_code(code):
+    prompt = f"""
+Analyze the following Python code.
 
 Explain:
 1. What the code does.
 2. Syntax errors.
-3. Potential bugs.
-4. Runtime issues.
-5. Suggested improvements.
-6. Corrected code if necessary.
+3. Possible bugs.
+4. Improvements.
+5. Corrected code if needed.
 
-Explain everything in simple English.
-Do not invent errors.
-Do not execute the submitted code.
+Python code:
+{code}
 """
-            },
-            {
-                "role": "user",
-                "content": f"Analyze this Python code:\n\n{code}"
-            }
-        ],
-        max_completion_tokens=2000
-    )
-
-    return response.choices[0].message.content
+    return ask_ai(prompt)
 
 
 def review_code(code, pep8_report):
-    """
-    Perform advanced AI code review.
-    """
+    prompt = f"""
+Perform an advanced code review.
 
-    if not code or not code.strip():
-        raise ValueError("Please provide Python source code.")
+Check:
+1. Code quality.
+2. Readability.
+3. Naming conventions.
+4. PEP 8 standards.
+5. Possible improvements.
 
-    client = get_groq_client()
-
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "system",
-                "content": """
-You are a professional Python code reviewer.
-
-Review the submitted Python source code carefully.
-
-Evaluate these areas:
-
-1. Code Quality
-2. Code Readability
-3. Variable Naming Conventions
-4. Function and Class Naming
-5. PEP 8 Best Practices
-6. Code Organization
-7. Maintainability
-
-Provide your response using this structure:
-
-### 1. Overall Code Review
-### 2. Code Quality
-### 3. Readability Analysis
-### 4. Naming Convention Analysis
-### 5. PEP 8 Analysis
-### 6. Issues and Recommendations
-### 7. Final Suggestions
-
-Explain every issue in simple English.
-
-Clearly distinguish confirmed problems from suggestions.
-Do not invent errors or claim code was executed.
-"""
-            },
-            {
-                "role": "user",
-                "content": f"""
-Review this Python code:
-
-```python
-{code}
-```
-
-Actual PEP 8 checker results:
-
+Actual PEP 8 report:
 {pep8_report}
 
-Use the PEP 8 results as supporting evidence.
-Do not invent additional PEP 8 violations.
-"""
-            }
-        ],
-        max_completion_tokens=2500
-    )
+Do not invent PEP 8 violations.
 
-    return response.choices[0].message.content
+Python code:
+{code}
+"""
+    return ask_ai(prompt)
+
+
+def detect_bugs(code, static_report):
+    prompt = f"""
+Analyze this Python code for bugs.
+
+Find:
+1. Logical errors.
+2. Possible runtime errors.
+3. Undefined variable usage.
+4. Incorrect conditions.
+5. Potential division by zero.
+6. Other common Python bugs.
+
+Static analysis results:
+{static_report}
+
+Explain each issue with its likely location and suggest a correction.
+Do not claim an issue is certain unless the code supports it.
+If no bugs are found, say so.
+
+Python code:
+{code}
+"""
+    return ask_ai(prompt)
