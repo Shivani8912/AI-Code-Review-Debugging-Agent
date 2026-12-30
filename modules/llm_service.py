@@ -151,3 +151,26 @@ Python code:
 {code}
 """
     return ask_ai(prompt)
+
+
+def analyze_security(code, security_report=""):
+    prompt = f"""
+Perform a security review of the following Python code.
+
+Static security scanner report:
+{security_report or "None provided."}
+
+Respond using this structure:
+### 1. Security Risk Overview
+### 2. Confirmed / Likely Vulnerabilities
+### 3. Recommended Remediations
+### 4. Hardened Code Example (if changes are needed)
+Provide any updated code inside a single ```python code block.
+
+Do not reproduce any real secrets verbatim. Do not invent vulnerabilities
+that are not supported by the code.
+
+Python code:
+{code}
+"""
+    return ask_ai(prompt)

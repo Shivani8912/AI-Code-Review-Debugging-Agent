@@ -11,7 +11,8 @@ from modules.llm_service import (
     review_code,
     detect_bugs as detect_bugs_ai,
     debug_code as debug_code_ai,
-    optimize_code as optimize_code_ai
+    optimize_code as optimize_code_ai,
+    analyze_security as analyze_security_ai
 )
 
 from modules.code_reviewer import (
@@ -34,6 +35,11 @@ from modules.debugger import (
 from modules.optimizer import (
     analyze_optimization,
     format_optimization_report
+)
+
+from modules.security_analyzer import (
+    analyze_security,
+    format_security_report
 )
 
 
@@ -97,6 +103,12 @@ if "optimization_ai_result" not in st.session_state:
 if "optimized_code" not in st.session_state:
     st.session_state.optimized_code = ""
 
+if "security_report" not in st.session_state:
+    st.session_state.security_report = None
+
+if "security_ai_result" not in st.session_state:
+    st.session_state.security_ai_result = ""
+
 
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
@@ -113,7 +125,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 7 - Code Optimization & Refactoring"
+    "Project Status: Phase 8 - Security Vulnerability Analysis"
 )
 
 st.sidebar.markdown("""
@@ -127,10 +139,10 @@ st.sidebar.markdown("""
 - Advanced Bug Detection
 - AI Debugging & Error Fixing
 - Code Optimization & Refactoring
+- Security Analysis
 
 ### Upcoming Features
 
-- Security Analysis
 - RAG Assistant
 """)
 
@@ -188,6 +200,8 @@ with upload_tab:
                 st.session_state.optimization_report = None
                 st.session_state.optimization_ai_result = ""
                 st.session_state.optimized_code = ""
+                st.session_state.security_report = None
+                st.session_state.security_ai_result = ""
 
                 st.success("Code saved successfully!")
 
@@ -232,6 +246,8 @@ print(add_numbers(10, 20))
             st.session_state.optimization_report = None
             st.session_state.optimization_ai_result = ""
             st.session_state.optimized_code = ""
+            st.session_state.security_report = None
+            st.session_state.security_ai_result = ""
 
             st.success("Code submitted successfully!")
 
@@ -642,6 +658,78 @@ else:
 
 
 # -----------------------------------
+# SECURITY ANALYSIS
+# -----------------------------------
+
+st.divider()
+
+st.header("🔐 Security Vulnerability Analysis")
+
+st.write("""
+Scan Python code for code/command injection, unsafe deserialization,
+hardcoded secrets (masked), SQL injection patterns, weak cryptography,
+and disabled TLS verification without executing the code.
+""")
+
+if current_code:
+
+    scol_static, scol_ai = st.columns(2)
+
+    with scol_static:
+        run_sec_static = st.button("🛡️ Run Static Security Scan")
+
+    with scol_ai:
+        run_sec_ai = st.button("🔐 Run Static + AI Security Review")
+
+    if run_sec_static or run_sec_ai:
+        sec_report = analyze_security(current_code)
+        st.session_state.security_report = sec_report
+
+        if run_sec_ai:
+            try:
+                with st.spinner("AI is reviewing security risks..."):
+                    st.session_state.security_ai_result = analyze_security_ai(
+                        current_code,
+                        format_security_report(sec_report)
+                    )
+            except Exception as error:
+                st.error(f"AI security analysis failed: {error}")
+
+    if st.session_state.security_report:
+        sec = st.session_state.security_report
+        ssum = sec["summary"]
+
+        st.subheader("🚨 Security Summary")
+
+        s1, s2, s3, s4, s5 = st.columns(5)
+        with s1:
+            st.metric("Security Score", f"{sec['score']}/100")
+        with s2:
+            st.metric("Risk Level", sec["risk_level"])
+        with s3:
+            st.metric("Critical", ssum["critical"])
+        with s4:
+            st.metric("High", ssum["high"])
+        with s5:
+            st.metric("Medium/Low", ssum["medium"] + ssum["low"])
+
+        st.subheader("📋 Security Findings")
+        st.dataframe(
+            sec["findings"],
+            width="stretch",
+            hide_index=True
+        )
+
+    if st.session_state.security_ai_result:
+        st.subheader("🤖 AI Security Remediation Report")
+        st.markdown(st.session_state.security_ai_result)
+
+else:
+
+    st.info("Submit Python code to run security analysis.")
+
+
+# -----------------------------------
 # PROJECT PROGRESS
 # -----------------------------------
 
@@ -649,11 +737,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(7 / 12)
+st.progress(8 / 12)
 
-st.write("Phase 7: Code Optimization & Refactoring Module")
+st.write("Phase 8: Security Vulnerability Analyzer")
 
-st.write("Completed phases: 7 / 12")
+st.write("Completed phases: 8 / 12")
 
 
 # Footer
