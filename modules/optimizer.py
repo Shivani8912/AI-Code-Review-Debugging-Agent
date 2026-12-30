@@ -190,6 +190,18 @@ def analyze_optimization(code):
             "recommendation": "Consider dicts/sets for lookups, itertools, or vectorized operations.",
         })
 
+    # Track variables initialized to string literals for loop concatenation detection.
+    string_vars = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            if (
+                isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)
+            ) or isinstance(node.value, ast.JoinedStr):
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        string_vars.add(target.id)
+
     for node in ast.walk(tree):
         if isinstance(node, ast.For):
             if _is_range_len_call(node.iter):
@@ -219,23 +231,24 @@ def analyze_optimization(code):
 
         if isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
             for child in ast.walk(node):
-                if (
-                    isinstance(child, ast.AugAssign)
-                    and isinstance(child.op, ast.Add)
-                    and isinstance(child.value, (ast.Constant, ast.JoinedStr))
-                    and (
-                        isinstance(child.value, ast.JoinedStr)
-                        or isinstance(child.value.value, str)
+                if isinstance(child, ast.AugAssign) and isinstance(child.op, ast.Add):
+                    is_str_rhs = isinstance(child.value, ast.JoinedStr) or (
+                        isinstance(child.value, ast.Constant)
+                        and isinstance(child.value.value, str)
                     )
-                ):
-                    suggestions.append({
-                        "category": "String Concatenation",
-                        "line": child.lineno,
-                        "severity": "Medium",
-                        "message": "Repeated string concatenation ('+=') inside a loop detected.",
-                        "recommendation": "Accumulate fragments in a list and combine once with ''.join(...).",
-                    })
-                    break
+                    is_str_lhs = (
+                        isinstance(child.target, ast.Name)
+                        and child.target.id in string_vars
+                    )
+                    if is_str_rhs or is_str_lhs:
+                        suggestions.append({
+                            "category": "String Concatenation",
+                            "line": child.lineno,
+                            "severity": "Medium",
+                            "message": "Repeated string concatenation ('+=') inside a loop detected.",
+                            "recommendation": "Accumulate fragments in a list and combine once with ''.join(...).",
+                        })
+                        break
 
             for child in ast.walk(node):
                 if isinstance(child, ast.Compare):

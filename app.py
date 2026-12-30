@@ -142,7 +142,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 10 - Report Generation & Export"
+    "Project Status: Phase 11 - Automated Testing & Validation"
 )
 
 st.sidebar.markdown("""
@@ -159,10 +159,10 @@ st.sidebar.markdown("""
 - Security Analysis
 - RAG Coding Assistant
 - Report Generation & Export
+- Automated Test Suite
 
 ### Upcoming Features
 
-- Automated Test Suite
 - Final Polish & Documentation
 """)
 
@@ -896,11 +896,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(10 / 12)
+st.progress(11 / 12)
 
-st.write("Phase 10: Report Generation & Export System")
+st.write("Phase 11: Automated Testing & Validation Suite")
 
-st.write("Completed phases: 10 / 12")
+st.write("Completed phases: 11 / 12")
 
 
 # Footer
