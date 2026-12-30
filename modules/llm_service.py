@@ -102,3 +102,29 @@ Python code:
 {code}
 """
     return ask_ai(prompt)
+
+
+def debug_code(code, error_message="", debug_context=""):
+    prompt = f"""
+Debug the following Python code and provide a minimal, working fix.
+
+Error message / traceback (if provided):
+{error_message or "None provided."}
+
+Diagnostic context:
+{debug_context or "None provided."}
+
+Respond using this structure:
+### 1. Root Cause
+### 2. Affected Location
+### 3. Step-by-Step Fix
+### 4. Corrected Code
+Provide the complete corrected code inside a single ```python code block.
+### 5. Prevention Tips
+
+Do not invent errors that are not supported by the code or traceback.
+
+Python code:
+{code}
+"""
+    return ask_ai(prompt)

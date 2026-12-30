@@ -9,7 +9,8 @@ from utils.file_handler import (
 from modules.llm_service import (
     analyze_code,
     review_code,
-    detect_bugs as detect_bugs_ai
+    detect_bugs as detect_bugs_ai,
+    debug_code as debug_code_ai
 )
 
 from modules.code_reviewer import (
@@ -21,6 +22,12 @@ from modules.bug_detector import (
     detect_bugs as detect_static_bugs,
     get_bug_summary,
     format_bug_report
+)
+
+from modules.debugger import (
+    prepare_debug_context,
+    extract_python_code,
+    generate_unified_diff
 )
 
 
@@ -66,6 +73,15 @@ if "bug_findings" not in st.session_state:
 if "bug_ai_result" not in st.session_state:
     st.session_state.bug_ai_result = ""
 
+if "debug_context" not in st.session_state:
+    st.session_state.debug_context = None
+
+if "debug_ai_result" not in st.session_state:
+    st.session_state.debug_ai_result = ""
+
+if "debug_fixed_code" not in st.session_state:
+    st.session_state.debug_fixed_code = ""
+
 
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
@@ -82,7 +98,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 5 - Advanced Bug Detection"
+    "Project Status: Phase 6 - AI Debugging & Error Fixing"
 )
 
 st.sidebar.markdown("""
@@ -94,10 +110,10 @@ st.sidebar.markdown("""
 - Advanced Code Review
 - PEP 8 Checking
 - Advanced Bug Detection
+- AI Debugging & Error Fixing
 
 ### Upcoming Features
 
-- AI Debugging
 - Code Optimization
 - Security Analysis
 - RAG Assistant
@@ -151,6 +167,9 @@ with upload_tab:
                 st.session_state.pep8_result = ""
                 st.session_state.bug_findings = []
                 st.session_state.bug_ai_result = ""
+                st.session_state.debug_context = None
+                st.session_state.debug_ai_result = ""
+                st.session_state.debug_fixed_code = ""
 
                 st.success("Code saved successfully!")
 
@@ -189,6 +208,9 @@ print(add_numbers(10, 20))
             st.session_state.pep8_result = ""
             st.session_state.bug_findings = []
             st.session_state.bug_ai_result = ""
+            st.session_state.debug_context = None
+            st.session_state.debug_ai_result = ""
+            st.session_state.debug_fixed_code = ""
 
             st.success("Code submitted successfully!")
 
@@ -418,6 +440,98 @@ else:
 
 
 # -----------------------------------
+# AI DEBUGGING & ERROR FIXING
+# -----------------------------------
+
+st.divider()
+
+st.header("🛠️ AI Debugging & Error Fixing")
+
+st.write("""
+Paste an optional Python traceback or error message to diagnose the root cause,
+inspect the failing context, and generate a suggested fix with a unified diff.
+""")
+
+if current_code:
+
+    error_input = st.text_area(
+        "Optional: Paste Python traceback or error message",
+        height=140,
+        placeholder="""Example:
+Traceback (most recent call last):
+  File "script.py", line 4, in <module>
+    result = a / b
+ZeroDivisionError: division by zero""",
+        key="debug_error_input"
+    )
+
+    dcol_static, dcol_ai = st.columns(2)
+
+    with dcol_static:
+        run_diag = st.button("🩺 Diagnose Error (Static)")
+
+    with dcol_ai:
+        run_debug_ai = st.button("✨ Debug & Fix with AI")
+
+    if run_diag or run_debug_ai:
+        context = prepare_debug_context(current_code, error_input)
+        st.session_state.debug_context = context
+
+        if run_debug_ai:
+            try:
+                with st.spinner("AI is debugging your code and drafting a fix..."):
+                    ai_debug = debug_code_ai(
+                        current_code,
+                        error_input,
+                        context["report_text"]
+                    )
+                    st.session_state.debug_ai_result = ai_debug
+                    st.session_state.debug_fixed_code = extract_python_code(ai_debug)
+            except Exception as error:
+                st.error(f"AI debugging failed: {error}")
+
+    if st.session_state.debug_context:
+        ctx = st.session_state.debug_context
+        parsed = ctx["parsed_error"]
+
+        if parsed["raw"]:
+            st.subheader("🧾 Parsed Error Details")
+            pcol1, pcol2, pcol3 = st.columns(3)
+            with pcol1:
+                st.metric("Exception", parsed["exception_type"])
+            with pcol2:
+                st.metric("Line", parsed["line_number"] or "Unknown")
+            with pcol3:
+                st.metric("Frames", len(parsed["frames"]))
+            st.info(parsed["message"])
+
+        if ctx["syntax_error"]:
+            st.error(ctx["syntax_error"])
+
+        if ctx["context_snippet"]:
+            st.subheader("🎯 Context Around Issue")
+            st.code(ctx["context_snippet"], language="python")
+
+    if st.session_state.debug_ai_result:
+        st.subheader("🤖 AI Debugging Report")
+        st.markdown(st.session_state.debug_ai_result)
+
+        if st.session_state.debug_fixed_code:
+            diff_text = generate_unified_diff(
+                current_code,
+                st.session_state.debug_fixed_code,
+                st.session_state.file_name
+            )
+            if diff_text:
+                st.subheader("🔀 Unified Diff (Original → Suggested Fix)")
+                st.code(diff_text, language="diff")
+
+else:
+
+    st.info("Submit Python code to use the debugging assistant.")
+
+
+# -----------------------------------
 # PROJECT PROGRESS
 # -----------------------------------
 
@@ -425,11 +539,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(5 / 12)
+st.progress(6 / 12)
 
-st.write("Phase 5: Advanced Bug Detection System")
+st.write("Phase 6: AI Debugging & Error Fixing Engine")
 
-st.write("Completed phases: 5 / 12")
+st.write("Completed phases: 6 / 12")
 
 
 # Footer
