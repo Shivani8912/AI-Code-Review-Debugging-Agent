@@ -174,3 +174,20 @@ Python code:
 {code}
 """
     return ask_ai(prompt)
+
+
+def answer_with_rag(question, context, code=""):
+    code_section = f"\nSubmitted Python code:\n{code}\n" if code and code.strip() else ""
+    prompt = f"""
+Answer the user's Python question using the retrieved knowledge base excerpts below.
+Cite the source file names inline (for example: [pep8_best_practices.md]) when
+using information from them. If the retrieved context does not cover part of the
+question, say so clearly and provide standard Python guidance.
+
+Retrieved Knowledge Base Context:
+{context}
+{code_section}
+User Question:
+{question}
+"""
+    return ask_ai(prompt)

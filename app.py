@@ -42,6 +42,11 @@ from modules.security_analyzer import (
     format_security_report
 )
 
+from rag.rag_assistant import (
+    retrieve_context,
+    ask_rag_assistant
+)
+
 
 # Load environment variables
 load_dotenv()
@@ -109,6 +114,12 @@ if "security_report" not in st.session_state:
 if "security_ai_result" not in st.session_state:
     st.session_state.security_ai_result = ""
 
+if "rag_sources" not in st.session_state:
+    st.session_state.rag_sources = []
+
+if "rag_answer" not in st.session_state:
+    st.session_state.rag_answer = ""
+
 
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
@@ -125,7 +136,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 8 - Security Vulnerability Analysis"
+    "Project Status: Phase 9 - RAG Coding Assistant"
 )
 
 st.sidebar.markdown("""
@@ -140,10 +151,13 @@ st.sidebar.markdown("""
 - AI Debugging & Error Fixing
 - Code Optimization & Refactoring
 - Security Analysis
+- RAG Coding Assistant
 
 ### Upcoming Features
 
-- RAG Assistant
+- Report Generation & Export
+- Automated Test Suite
+- Final Polish & Documentation
 """)
 
 
@@ -730,6 +744,69 @@ else:
 
 
 # -----------------------------------
+# RAG CODING ASSISTANT
+# -----------------------------------
+
+st.divider()
+
+st.header("📚 RAG Coding Assistant")
+
+st.write("""
+Ask questions about PEP 8, Python bugs, optimization patterns, security best
+practices, or debugging strategies. Answers are grounded in the local knowledge
+base (`data/knowledge_base/`) using TF-IDF retrieval.
+""")
+
+rag_question = st.text_input(
+    "Ask a Python best-practices or debugging question:",
+    placeholder="Example: Why are mutable default arguments dangerous in Python?",
+    key="rag_question_input"
+)
+
+include_code_in_rag = st.checkbox(
+    "Include currently submitted code as context",
+    value=bool(current_code),
+    key="rag_include_code"
+)
+
+rcol_search, rcol_ai = st.columns(2)
+
+with rcol_search:
+    run_rag_search = st.button("🔎 Search Knowledge Base")
+
+with rcol_ai:
+    run_rag_ai = st.button("💬 Ask RAG Assistant (AI)")
+
+if run_rag_search or run_rag_ai:
+    if not rag_question.strip():
+        st.warning("Please enter a question first.")
+    else:
+        rag_code = current_code if include_code_in_rag else ""
+        if run_rag_search:
+            query = rag_question if not rag_code else f"{rag_question}\n{rag_code[:500]}"
+            st.session_state.rag_sources = retrieve_context(query, top_k=3)
+        else:
+            try:
+                with st.spinner("Searching knowledge base and generating answer..."):
+                    rag_result = ask_rag_assistant(rag_question, code=rag_code, top_k=3)
+                    st.session_state.rag_sources = rag_result["sources"]
+                    st.session_state.rag_answer = rag_result["answer"]
+            except Exception as error:
+                st.error(f"RAG assistant failed: {error}")
+
+if st.session_state.rag_answer:
+    st.subheader("🤖 RAG Assistant Answer")
+    st.markdown(st.session_state.rag_answer)
+
+if st.session_state.rag_sources:
+    with st.expander("📖 Retrieved Knowledge Base Sources"):
+        for src in st.session_state.rag_sources:
+            st.markdown(f"**{src['title']}** (`{src['source']}`, score `{src['score']}`)")
+            st.write(src["text"])
+            st.divider()
+
+
+# -----------------------------------
 # PROJECT PROGRESS
 # -----------------------------------
 
@@ -737,11 +814,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(8 / 12)
+st.progress(9 / 12)
 
-st.write("Phase 8: Security Vulnerability Analyzer")
+st.write("Phase 9: RAG Knowledge Base & Coding Assistant")
 
-st.write("Completed phases: 8 / 12")
+st.write("Completed phases: 9 / 12")
 
 
 # Footer
