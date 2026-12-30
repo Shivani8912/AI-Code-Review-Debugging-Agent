@@ -10,7 +10,8 @@ from modules.llm_service import (
     analyze_code,
     review_code,
     detect_bugs as detect_bugs_ai,
-    debug_code as debug_code_ai
+    debug_code as debug_code_ai,
+    optimize_code as optimize_code_ai
 )
 
 from modules.code_reviewer import (
@@ -28,6 +29,11 @@ from modules.debugger import (
     prepare_debug_context,
     extract_python_code,
     generate_unified_diff
+)
+
+from modules.optimizer import (
+    analyze_optimization,
+    format_optimization_report
 )
 
 
@@ -82,6 +88,15 @@ if "debug_ai_result" not in st.session_state:
 if "debug_fixed_code" not in st.session_state:
     st.session_state.debug_fixed_code = ""
 
+if "optimization_report" not in st.session_state:
+    st.session_state.optimization_report = None
+
+if "optimization_ai_result" not in st.session_state:
+    st.session_state.optimization_ai_result = ""
+
+if "optimized_code" not in st.session_state:
+    st.session_state.optimized_code = ""
+
 
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
@@ -98,7 +113,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 6 - AI Debugging & Error Fixing"
+    "Project Status: Phase 7 - Code Optimization & Refactoring"
 )
 
 st.sidebar.markdown("""
@@ -111,10 +126,10 @@ st.sidebar.markdown("""
 - PEP 8 Checking
 - Advanced Bug Detection
 - AI Debugging & Error Fixing
+- Code Optimization & Refactoring
 
 ### Upcoming Features
 
-- Code Optimization
 - Security Analysis
 - RAG Assistant
 """)
@@ -170,6 +185,9 @@ with upload_tab:
                 st.session_state.debug_context = None
                 st.session_state.debug_ai_result = ""
                 st.session_state.debug_fixed_code = ""
+                st.session_state.optimization_report = None
+                st.session_state.optimization_ai_result = ""
+                st.session_state.optimized_code = ""
 
                 st.success("Code saved successfully!")
 
@@ -211,6 +229,9 @@ print(add_numbers(10, 20))
             st.session_state.debug_context = None
             st.session_state.debug_ai_result = ""
             st.session_state.debug_fixed_code = ""
+            st.session_state.optimization_report = None
+            st.session_state.optimization_ai_result = ""
+            st.session_state.optimized_code = ""
 
             st.success("Code submitted successfully!")
 
@@ -532,6 +553,95 @@ else:
 
 
 # -----------------------------------
+# CODE OPTIMIZATION & REFACTORING
+# -----------------------------------
+
+st.divider()
+
+st.header("⚡ Code Optimization & Refactoring")
+
+st.write("""
+Measure cyclomatic complexity, nested loops, long functions, and Pythonic
+optimization opportunities with AST analysis and AI-powered refactoring.
+""")
+
+if current_code:
+
+    ocol_static, ocol_ai = st.columns(2)
+
+    with ocol_static:
+        run_opt_static = st.button("📈 Analyze Complexity & Performance")
+
+    with ocol_ai:
+        run_opt_ai = st.button("⚡ Optimize & Refactor with AI")
+
+    if run_opt_static or run_opt_ai:
+        opt_report = analyze_optimization(current_code)
+        st.session_state.optimization_report = opt_report
+
+        if run_opt_ai:
+            try:
+                with st.spinner("AI is optimizing and refactoring your code..."):
+                    ai_opt = optimize_code_ai(
+                        current_code,
+                        format_optimization_report(opt_report)
+                    )
+                    st.session_state.optimization_ai_result = ai_opt
+                    st.session_state.optimized_code = extract_python_code(ai_opt)
+            except Exception as error:
+                st.error(f"AI optimization failed: {error}")
+
+    if st.session_state.optimization_report:
+        opt = st.session_state.optimization_report
+        metrics = opt["metrics"]
+
+        st.subheader("📊 Optimization Metrics")
+
+        m1, m2, m3, m4 = st.columns(4)
+        with m1:
+            st.metric("Optimization Score", f"{opt['score']}/100")
+        with m2:
+            st.metric("Max Complexity", metrics["max_complexity"])
+        with m3:
+            st.metric("Max Loop Depth", metrics["max_loop_depth"])
+        with m4:
+            st.metric("Suggestions", metrics["suggestion_count"])
+
+        if opt["functions"]:
+            st.subheader("🧩 Function Complexity Breakdown")
+            st.dataframe(
+                opt["functions"],
+                width="stretch",
+                hide_index=True
+            )
+
+        st.subheader("💡 Optimization Suggestions")
+        st.dataframe(
+            opt["suggestions"],
+            width="stretch",
+            hide_index=True
+        )
+
+    if st.session_state.optimization_ai_result:
+        st.subheader("🤖 AI Refactoring Report")
+        st.markdown(st.session_state.optimization_ai_result)
+
+        if st.session_state.optimized_code:
+            opt_diff = generate_unified_diff(
+                current_code,
+                st.session_state.optimized_code,
+                st.session_state.file_name
+            )
+            if opt_diff:
+                st.subheader("🔀 Unified Diff (Original → Refactored)")
+                st.code(opt_diff, language="diff")
+
+else:
+
+    st.info("Submit Python code to analyze optimization opportunities.")
+
+
+# -----------------------------------
 # PROJECT PROGRESS
 # -----------------------------------
 
@@ -539,11 +649,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(6 / 12)
+st.progress(7 / 12)
 
-st.write("Phase 6: AI Debugging & Error Fixing Engine")
+st.write("Phase 7: Code Optimization & Refactoring Module")
 
-st.write("Completed phases: 6 / 12")
+st.write("Completed phases: 7 / 12")
 
 
 # Footer

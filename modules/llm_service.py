@@ -128,3 +128,26 @@ Python code:
 {code}
 """
     return ask_ai(prompt)
+
+
+def optimize_code(code, optimization_report=""):
+    prompt = f"""
+Optimize and refactor the following Python code for performance, readability,
+and maintainability while preserving exact behavior.
+
+Static optimization report:
+{optimization_report or "None provided."}
+
+Respond using this structure:
+### 1. Performance & Complexity Summary
+### 2. Recommended Optimizations
+### 3. Refactored Code
+Provide the complete refactored code inside a single ```python code block.
+### 4. Expected Improvements
+
+Do not make unnecessary changes or claim benchmarks you did not run.
+
+Python code:
+{code}
+"""
+    return ask_ai(prompt)
