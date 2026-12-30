@@ -8,12 +8,19 @@ from utils.file_handler import (
 
 from modules.llm_service import (
     analyze_code,
-    review_code
+    review_code,
+    detect_bugs as detect_bugs_ai
 )
 
 from modules.code_reviewer import (
     check_pep8,
     get_code_quality_report
+)
+
+from modules.bug_detector import (
+    detect_bugs as detect_static_bugs,
+    get_bug_summary,
+    format_bug_report
 )
 
 
@@ -45,6 +52,20 @@ if "review_result" not in st.session_state:
 if "pep8_result" not in st.session_state:
     st.session_state.pep8_result = ""
 
+if "quality_report" not in st.session_state:
+    st.session_state.quality_report = {
+        "lines": 0,
+        "functions": 0,
+        "classes": 0,
+        "comments": 0
+    }
+
+if "bug_findings" not in st.session_state:
+    st.session_state.bug_findings = []
+
+if "bug_ai_result" not in st.session_state:
+    st.session_state.bug_ai_result = ""
+
 
 # Main heading
 st.title("🤖 AI Code Review & Debugging Agent")
@@ -61,7 +82,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 4 - Advanced Code Review"
+    "Project Status: Phase 5 - Advanced Bug Detection"
 )
 
 st.sidebar.markdown("""
@@ -72,10 +93,10 @@ st.sidebar.markdown("""
 - AI Code Analysis
 - Advanced Code Review
 - PEP 8 Checking
+- Advanced Bug Detection
 
 ### Upcoming Features
 
-- Bug Detection
 - AI Debugging
 - Code Optimization
 - Security Analysis
@@ -128,6 +149,8 @@ with upload_tab:
                 st.session_state.analysis_result = ""
                 st.session_state.review_result = ""
                 st.session_state.pep8_result = ""
+                st.session_state.bug_findings = []
+                st.session_state.bug_ai_result = ""
 
                 st.success("Code saved successfully!")
 
@@ -164,6 +187,8 @@ print(add_numbers(10, 20))
             st.session_state.analysis_result = ""
             st.session_state.review_result = ""
             st.session_state.pep8_result = ""
+            st.session_state.bug_findings = []
+            st.session_state.bug_ai_result = ""
 
             st.success("Code submitted successfully!")
 
@@ -316,6 +341,83 @@ else:
 
 
 # -----------------------------------
+# ADVANCED BUG DETECTION
+# -----------------------------------
+
+st.divider()
+
+st.header("🐞 Advanced Bug Detection")
+
+st.write("""
+Detect syntax errors, division by zero, undefined or unused variables,
+mutable default arguments, bare except clauses, comparison mistakes,
+and unreachable code using static AST analysis plus Groq AI.
+""")
+
+if current_code:
+
+    col_static, col_ai = st.columns(2)
+
+    with col_static:
+        run_static_bugs = st.button("🔎 Run Static Bug Scan")
+
+    with col_ai:
+        run_ai_bugs = st.button("🤖 Run Static + AI Bug Detection")
+
+    if run_static_bugs or run_ai_bugs:
+        bugs = detect_static_bugs(current_code)
+        st.session_state.bug_findings = bugs
+
+        if run_ai_bugs:
+            try:
+                with st.spinner("AI is inspecting your code for bugs..."):
+                    static_report = format_bug_report(bugs)
+                    st.session_state.bug_ai_result = detect_bugs_ai(
+                        current_code,
+                        static_report
+                    )
+            except Exception as error:
+                st.error(f"AI bug detection failed: {error}")
+
+    if st.session_state.bug_findings:
+        summary = get_bug_summary(st.session_state.bug_findings)
+
+        st.subheader("📊 Bug Severity Summary")
+
+        bcol1, bcol2, bcol3, bcol4 = st.columns(4)
+
+        with bcol1:
+            st.metric("Total Issues", summary["total"])
+
+        with bcol2:
+            st.metric("High", summary["high"])
+
+        with bcol3:
+            st.metric("Medium", summary["medium"])
+
+        with bcol4:
+            st.metric("Low", summary["low"])
+
+        st.subheader("📋 Static Bug Findings")
+
+        st.dataframe(
+            st.session_state.bug_findings,
+            width="stretch",
+            hide_index=True
+        )
+
+    if st.session_state.bug_ai_result:
+
+        st.subheader("🤖 AI Bug Analysis")
+
+        st.markdown(st.session_state.bug_ai_result)
+
+else:
+
+    st.info("Submit Python code to run bug detection.")
+
+
+# -----------------------------------
 # PROJECT PROGRESS
 # -----------------------------------
 
@@ -323,11 +425,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(4 / 12)
+st.progress(5 / 12)
 
-st.write("Phase 4: Advanced Code Review System")
+st.write("Phase 5: Advanced Bug Detection System")
 
-st.write("Completed phases: 4 / 12")
+st.write("Completed phases: 5 / 12")
 
 
 # Footer
