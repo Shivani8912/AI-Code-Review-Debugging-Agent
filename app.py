@@ -47,6 +47,12 @@ from rag.rag_assistant import (
     ask_rag_assistant
 )
 
+from modules.report_generator import (
+    build_report_payload,
+    generate_markdown_report,
+    generate_json_report
+)
+
 
 # Load environment variables
 load_dotenv()
@@ -136,7 +142,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.info(
-    "Project Status: Phase 9 - RAG Coding Assistant"
+    "Project Status: Phase 10 - Report Generation & Export"
 )
 
 st.sidebar.markdown("""
@@ -152,10 +158,10 @@ st.sidebar.markdown("""
 - Code Optimization & Refactoring
 - Security Analysis
 - RAG Coding Assistant
+- Report Generation & Export
 
 ### Upcoming Features
 
-- Report Generation & Export
 - Automated Test Suite
 - Final Polish & Documentation
 """)
@@ -807,6 +813,82 @@ if st.session_state.rag_sources:
 
 
 # -----------------------------------
+# REPORT GENERATION & EXPORT
+# -----------------------------------
+
+st.divider()
+
+st.header("📄 Code Health Report & Export")
+
+st.write("""
+Run all static checks in one click (no API key required) and export a
+comprehensive Markdown or JSON report containing every completed analysis.
+""")
+
+if current_code:
+
+    if st.button("⚡ Run All Static Checks"):
+        st.session_state.pep8_result = check_pep8(current_code)
+        st.session_state.quality_report = get_code_quality_report(current_code)
+        st.session_state.bug_findings = detect_static_bugs(current_code)
+        st.session_state.optimization_report = analyze_optimization(current_code)
+        st.session_state.security_report = analyze_security(current_code)
+        st.success("All static checks completed!")
+
+    payload = build_report_payload(
+        file_name=st.session_state.file_name,
+        code_stats=get_code_statistics(current_code),
+        quality_metrics=st.session_state.quality_report,
+        pep8_report=st.session_state.pep8_result,
+        analysis_result=st.session_state.analysis_result,
+        review_result=st.session_state.review_result,
+        bug_findings=st.session_state.bug_findings,
+        bug_ai_result=st.session_state.bug_ai_result,
+        debug_ai_result=st.session_state.debug_ai_result,
+        optimization_report=st.session_state.optimization_report,
+        optimization_ai_result=st.session_state.optimization_ai_result,
+        security_report=st.session_state.security_report,
+        security_ai_result=st.session_state.security_ai_result,
+    )
+
+    health = payload["health_score"]
+    if health["overall"] is not None:
+        st.subheader("🏆 Overall Code Health")
+        hcols = st.columns(1 + len(health["components"]))
+        with hcols[0]:
+            st.metric("Overall Score", f"{health['overall']}/100 ({health['grade']})")
+        for idx, (comp_name, comp_score) in enumerate(health["components"].items(), start=1):
+            with hcols[idx]:
+                st.metric(comp_name.capitalize(), f"{comp_score}/100")
+
+    md_report = generate_markdown_report(payload)
+    json_report = generate_json_report(payload)
+
+    dl1, dl2 = st.columns(2)
+    with dl1:
+        st.download_button(
+            label="⬇️ Download Markdown Report (.md)",
+            data=md_report,
+            file_name="code_review_report.md",
+            mime="text/markdown"
+        )
+    with dl2:
+        st.download_button(
+            label="⬇️ Download JSON Report (.json)",
+            data=json_report,
+            file_name="code_review_report.json",
+            mime="application/json"
+        )
+
+    with st.expander("Preview Markdown Report"):
+        st.markdown(md_report)
+
+else:
+
+    st.info("Submit Python code to generate and export a full report.")
+
+
+# -----------------------------------
 # PROJECT PROGRESS
 # -----------------------------------
 
@@ -814,11 +896,11 @@ st.divider()
 
 st.subheader("📌 Project Development Progress")
 
-st.progress(9 / 12)
+st.progress(10 / 12)
 
-st.write("Phase 9: RAG Knowledge Base & Coding Assistant")
+st.write("Phase 10: Report Generation & Export System")
 
-st.write("Completed phases: 9 / 12")
+st.write("Completed phases: 10 / 12")
 
 
 # Footer
