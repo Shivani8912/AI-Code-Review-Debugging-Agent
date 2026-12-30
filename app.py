@@ -142,7 +142,7 @@ st.divider()
 st.sidebar.title("⚙️ Navigation")
 
 st.sidebar.success(
-    "Project Status: Complete (12 / 12 Phases)"
+    "Status: All Modules Ready"
 )
 
 st.sidebar.markdown("""
@@ -880,21 +880,6 @@ if current_code:
 else:
 
     st.info("Submit Python code to generate and export a full report.")
-
-
-# -----------------------------------
-# PROJECT PROGRESS
-# -----------------------------------
-
-st.divider()
-
-st.subheader("📌 Project Development Progress")
-
-st.progress(12 / 12)
-
-st.write("Phase 12: Final Polish, Documentation & Complete Suite")
-
-st.write("Completed phases: 12 / 12")
 
 
 # Footer
